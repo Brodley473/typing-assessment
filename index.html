@@ -13,7 +13,6 @@
       --muted: #5a6778;
       --brand: #d82927;
       --brand-hover: #b81f1d;
-      --brand-soft: #fef2f2;
       --primary: #1f5eff;
       --correct-text: #146c43;
       --incorrect-text: #b42318;
@@ -135,6 +134,46 @@
 
     .info-box li {
       margin-bottom: 4px;
+    }
+
+    .cohort-toggle-wrap {
+      margin-bottom: 20px;
+    }
+
+    .cohort-toggle-wrap label {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .segmented-toggle {
+      display: inline-flex;
+      background: #eef2f6;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .toggle-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 9px 18px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .toggle-btn:hover {
+      color: var(--text);
+    }
+
+    .toggle-btn.active {
+      background: #ffffff;
+      color: var(--brand);
+      box-shadow: 0 1px 4px rgba(16, 24, 40, 0.12);
     }
 
     .setup-grid {
@@ -427,6 +466,28 @@
           </ul>
         </div>
 
+        <div class="cohort-toggle-wrap">
+          <label>Assessment Mode</label>
+          <div class="segmented-toggle" role="group" aria-label="Assessment Mode">
+            <button
+              id="toggleNewHire"
+              type="button"
+              class="toggle-btn"
+              aria-pressed="true"
+            >
+              New Hire
+            </button>
+            <button
+              id="toggleBaseline"
+              type="button"
+              class="toggle-btn"
+              aria-pressed="false"
+            >
+              Production Baseline
+            </button>
+          </div>
+        </div>
+
         <div class="setup-grid">
           <div class="field-group">
             <label for="participantName">Full Name (Required)</label>
@@ -505,7 +566,7 @@
 
         <div id="submissionStatus" class="status-banner">Submitting results...</div>
 
-        <!-- Shown ONLY in Production Baseline mode (?mode=baseline) -->
+        <!-- Shown ONLY when Production Baseline is active -->
         <div id="baselineActions" class="actions-row hidden">
           <button id="takeAgainBtn" type="button" class="btn">Take Again</button>
           <button id="changeScriptBtn" type="button" class="btn btn-secondary">Change Script</button>
@@ -536,19 +597,15 @@
     };
 
     // =========================================================================
-    // ROLE DETECTION FROM URL QUERY PARAMETERS
+    // URL QUERY PARAMETERS & STATE
     // =========================================================================
     const params = new URLSearchParams(window.location.search);
-    const isBaselineMode = params.get("mode") === "baseline";
     const isAdminMode = params.get("admin") === "1";
-    const LOCKED_COHORT = isBaselineMode ? "Production Baseline" : "New Hire";
 
-    // =========================================================================
-    // STATE
-    // =========================================================================
+    let activeCohort =
+      params.get("mode") === "baseline" ? "Production Baseline" : "New Hire";
     let activeScriptVersion = SCRIPT_VERSION;
     let targetText = normalizeScriptText(DEFAULT_SCRIPT);
-    let usingCustomAdminFile = false;
 
     let hasStarted = false;
     let isCompleted = false;
@@ -573,6 +630,8 @@
     const roleInstructions = document.getElementById("roleInstructions");
 
     const titleScreen = document.getElementById("titleScreen");
+    const toggleNewHire = document.getElementById("toggleNewHire");
+    const toggleBaseline = document.getElementById("toggleBaseline");
     const participantNameInput = document.getElementById("participantName");
     const scriptSelect = document.getElementById("scriptSelect");
     const startBtn = document.getElementById("startBtn");
@@ -600,25 +659,36 @@
     // INITIALIZATION
     // =========================================================================
     function init() {
-      cohortBadge.textContent = LOCKED_COHORT;
-
-      if (isBaselineMode) {
-        roleInstructions.textContent =
-          "Enter your full name, select your assigned script, and click Start Assessment. You may complete multiple attempts under your name.";
-        baselineActions.classList.remove("hidden");
-      } else {
-        roleInstructions.textContent =
-          "Enter your full name, select your assigned script, and click Start Assessment. Only one submission is permitted per full name for each script.";
-      }
-
       if (isAdminMode) {
         adminPanel.classList.remove("hidden");
         adminBadge.classList.remove("hidden");
         adminVersionInput.value = activeScriptVersion;
       }
 
+      setCohort(activeCohort);
       bindEvents();
       syncStartButton();
+    }
+
+    function setCohort(cohort) {
+      activeCohort = cohort === "Production Baseline" ? "Production Baseline" : "New Hire";
+      const isBaseline = activeCohort === "Production Baseline";
+
+      cohortBadge.textContent = activeCohort;
+      toggleNewHire.classList.toggle("active", !isBaseline);
+      toggleNewHire.setAttribute("aria-pressed", String(!isBaseline));
+      toggleBaseline.classList.toggle("active", isBaseline);
+      toggleBaseline.setAttribute("aria-pressed", String(isBaseline));
+
+      if (isBaseline) {
+        roleInstructions.textContent =
+          "Enter your full name, select your assigned script, and click Start Assessment. You may complete multiple attempts under your name.";
+      } else {
+        roleInstructions.textContent =
+          "Enter your full name, select your assigned script, and click Start Assessment. Only one submission is permitted per full name for each script.";
+      }
+
+      baselineActions.classList.toggle("hidden", !isBaseline);
     }
 
     function normalizeScriptText(raw) {
@@ -689,6 +759,14 @@
     // EVENT BINDINGS
     // =========================================================================
     function bindEvents() {
+      toggleNewHire.addEventListener("click", function () {
+        setCohort("New Hire");
+      });
+
+      toggleBaseline.addEventListener("click", function () {
+        setCohort("Production Baseline");
+      });
+
       participantNameInput.addEventListener("input", syncStartButton);
 
       participantNameInput.addEventListener("keydown", function (e) {
@@ -701,7 +779,6 @@
       scriptSelect.addEventListener("change", function () {
         const preset = BUILTIN_SCRIPTS[scriptSelect.value];
         if (!preset) return;
-        usingCustomAdminFile = false;
         activeScriptVersion = preset.version;
         targetText = normalizeScriptText(preset.text);
         if (isAdminMode) {
@@ -725,23 +802,21 @@
 
       typingInput.addEventListener("input", handleTypingInput);
 
-      if (isBaselineMode) {
-        takeAgainBtn.addEventListener("click", function () {
-          beginWorkspace();
-        });
+      takeAgainBtn.addEventListener("click", function () {
+        beginWorkspace();
+      });
 
-        changeScriptBtn.addEventListener("click", function () {
-          resetCountersOnly();
-          resultsCard.classList.add("hidden");
-          typingWorkspace.classList.add("hidden");
-          titleScreen.classList.remove("hidden");
-          if (isAdminMode) {
-            adminFileInput.disabled = false;
-            adminVersionInput.disabled = false;
-          }
-          syncStartButton();
-        });
-      }
+      changeScriptBtn.addEventListener("click", function () {
+        resetCountersOnly();
+        resultsCard.classList.add("hidden");
+        typingWorkspace.classList.add("hidden");
+        titleScreen.classList.remove("hidden");
+        if (isAdminMode) {
+          adminFileInput.disabled = false;
+          adminVersionInput.disabled = false;
+        }
+        syncStartButton();
+      });
 
       if (isAdminMode) {
         adminVersionInput.addEventListener("input", function () {
@@ -761,7 +836,6 @@
               alert("The selected .txt file is empty.");
               return;
             }
-            usingCustomAdminFile = true;
             targetText = normalized;
             activeScriptVersion =
               adminVersionInput.value.trim() ||
@@ -892,9 +966,10 @@
       // Hide typing workspace and show read-only summary card
       typingWorkspace.classList.add("hidden");
       resultsCard.classList.remove("hidden");
+      baselineActions.classList.toggle("hidden", activeCohort !== "Production Baseline");
 
       resultsParticipantMeta.textContent =
-        participantName + " • " + LOCKED_COHORT + " • " + activeScriptVersion;
+        participantName + " • " + activeCohort + " • " + activeScriptVersion;
       resNetWpm.textContent = String(netWpm);
       resRawWpm.textContent = String(rawWpm);
       resAccuracy.textContent = accuracyPct.toFixed(1) + "%";
@@ -906,7 +981,7 @@
       const payload = {
         timestamp: new Date().toISOString(),
         participant_name: participantName,
-        cohort: LOCKED_COHORT,
+        cohort: activeCohort,
         script_version: activeScriptVersion,
         net_wpm: netWpm,
         raw_wpm: rawWpm,
