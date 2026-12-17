@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Typing Assessment</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #d8dee6;
+      --text: #1b2430;
+      --muted: #5a6778;
+      --primary: #1f5eff;
+      --primary-hover: #1749cc;
+      --correct-text: #146c43;
+      --incorrect-text: #b42318;
+      --incorrect-bg: #fee4e2;
+      --cursor-bg: #dbe7ff;
+      --cursor-border: #1f5eff;
+      --badge-bg: #eef2ff;
+      --badge-text: #1f4acc;
+      --success-bg: #ecfdf3;
+      --success-border: #abefc6;
+      --success-text: #067647;
+      --warn-bg: #fffaeb;
+      --warn-border: #fedf89;
+      --warn-text: #b54708;
+      --error-bg: #fef3f2;
+      --error-border: #fecdca;
+      --error-text: #b42318;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 28px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 2px 10px rgba(16, 24, 40, 0.04);
+      margin-bottom: 18px;
+    }
+
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 700;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+    }
+
+    .badge-admin {
+      background: #fef0c7;
+      color: #93370d;
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input[type="text"]:focus,
+    select:focus,
+    textarea:focus {
+      outline: 2px solid rgba(31, 94, 255, 0.25);
+      border-color: var(--primary);
+    }
+
+    input[type="text"]:disabled,
+    textarea:disabled {
+      background: #f1f4f8;
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .admin-panel {
+      border: 1px dashed #d97706;
+      background: #fffbeb;
+    }
+
+    .admin-panel h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: #92400e;
+    }
+
+    .admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .admin-note {
+      margin: 10px 0 0;
+      font-size: 0.82rem;
+      color: #92400e;
+    }
+
+    .script-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .script-display {
+      padding: 18px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fafbfd;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 1.05rem;
+      line-height: 1.8;
+      letter-spacing: 0.01em;
+      word-break: break-word;
+      margin-bottom: 16px;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+
+    .char {
+      border-radius: 2px;
+    }
+
+    .char-pending {
+      color: #475467;
+    }
+
+    .char-correct {
+      color: var(--correct-text);
+    }
+
+    .char-incorrect {
+      color: var(--incorrect-text);
+      background: var(--incorrect-bg);
+      text-decoration: underline;
+    }
+
+    .char-current {
+      background: var(--cursor-bg);
+      border-bottom: 2px solid var(--cursor-border);
+      color: var(--text);
+    }
+
+    textarea#typingInput {
+      width: 100%;
+      min-height: 140px;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 1.02rem;
+      line-height: 1.6;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      resize: vertical;
+    }
+
+    .hint {
+      margin: 8px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .metric-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: #fafbfd;
+      text-align: center;
+    }
+
+    .metric-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-value {
+      margin-top: 6px;
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .status-banner {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.94rem;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      margin-top: 14px;
+    }
+
+    .status-success {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-text);
+    }
+
+    .status-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .status-error {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error-text);
+    }
+
+    .btn {
+      display: inline-block;
+      margin-top: 18px;
+      padding: 10px 18px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Admin-only local script controls (?admin=1) -->
+    <section id="adminPanel" class="card admin-panel hidden" aria-label="Admin Script Preview">
+      <h2>Admin Script Loader (Local Preview Only)</h2>
+      <div class="admin-grid">
+        <div class="field-group">
+          <label for="adminPresetSelect">Built-in Scripts</label>
+          <select id="adminPresetSelect">
+            <option value="script1">Script 1 (support-script-v1)</option>
+            <option value="script2">Script 2 (support-script-v2)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="adminFileInput">Upload Local .txt Script</label>
+          <input id="adminFileInput" type="file" accept=".txt,text/plain" />
+        </div>
+        <div class="field-group">
+          <label for="adminVersionInput">Script Version Label</label>
+          <input id="adminVersionInput" type="text" placeholder="e.g. support-script-v2" />
+        </div>
+      </div>
+      <p class="admin-note">
+        Line breaks are normalized to single spaces while preserving capitalization and punctuation.
+        Changing the script resets any in-progress preview.
+      </p>
+    </section>
+
+    <!-- Main Assessment Card -->
+    <main class="card">
+      <div class="header-row">
+        <h1>Typing Assessment</h1>
+        <div class="badges">
+          <span id="cohortBadge" class="badge"></span>
+          <span id="adminBadge" class="badge badge-admin hidden">Admin Mode</span>
+        </div>
+      </div>
+      <p id="roleInstructions" class="subtitle"></p>
+
+      <div class="field-group">
+        <label for="participantName">Full Name (Required)</label>
+        <input
+          id="participantName"
+          type="text"
+          placeholder="Enter your full name to unlock the typing area"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </div>
+
+      <!-- Typing Workspace -->
+      <div id="typingWorkspace">
+        <div class="script-meta">
+          <span>Script Version: <strong id="versionDisplay"></strong></span>
+          <span>Progress: <strong id="progressDisplay">0 / 0</strong> characters</span>
+        </div>
+
+        <div id="scriptDisplay" class="script-display" aria-label="Target typing passage"></div>
+
+        <label for="typingInput">Type the passage above</label>
+        <textarea
+          id="typingInput"
+          placeholder="Enter your full name above, then start typing here..."
+          disabled
+          spellcheck="false"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+        ></textarea>
+        <p class="hint">
+          The timer starts on your first keystroke and completes automatically once you reach the end of the passage. Paste and drag-and-drop are disabled.
+        </p>
+      </div>
+
+      <!-- Read-Only Summary Card -->
+      <section id="resultsCard" class="hidden" aria-live="polite">
+        <h2 style="margin: 12px 0 4px; font-size: 1.2rem;">Assessment Summary</h2>
+        <p id="resultsParticipantMeta" class="subtitle" style="margin-bottom: 12px;"></p>
+
+        <div class="results-grid">
+          <div class="metric-box">
+            <div class="metric-label">Net WPM</div>
+            <div id="resNetWpm" class="metric-value">--</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Raw WPM</div>
+            <div id="resRawWpm" class="metric-value">--</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Accuracy</div>
+            <div id="resAccuracy" class="metric-value">--</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Consistency</div>
+            <div id="resConsistency" class="metric-value">--</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Time</div>
+            <div id="resTime" class="metric-value">--</div>
+          </div>
+        </div>
+
+        <div id="submissionStatus" class="status-banner">Submitting results...</div>
+
+        <!-- Shown ONLY in Production Baseline mode (?mode=baseline) -->
+        <button id="takeAgainBtn" type="button" class="btn hidden">Take Again</button>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURABLE CONSTANTS
+    // =========================================================================
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzJaVTCvbu9zf1NwVE5qFd3kS47ORyCHlSF23zKL1nme8dR4m_a8XzIL5Mn0UpUdo1m/exec";
+    const SCRIPT_VERSION = "support-script-v1";
+    const DEFAULT_SCRIPT =
+      'The boy ran quickly to the park, where he saw his friends playing a game of soccer. He was filled with excitement but also a little nervous. "I should have come earlier!" he exclaimed as he hurried to join them. He quickly put on his shoes and started playing, eager to be part of the fun. However, he didn\'t know the rules of the game, which made things challenging. One of the boys shouted, "You\'re playing wrong! Go back to where you came from!" The harsh comment stung, and the boy felt embarrassed, his cheeks burning red. Despite his feelings, he decided not to give up and stood his ground. He began watching the others closely, studying their moves to understand the game better. Slowly but surely, he started improving and gaining confidence in himself. Noticing his effort, another boy approached him with a kind gesture and offered to explain the rules. Grateful for the support, the boy listened carefully, taking in every word. He returned to the game with newfound understanding and determination. By the end of the game, he was smiling brightly, proud of his perseverance and his ability to overcome the challenge.';
+
+    const BUILTIN_SCRIPTS = {
+      script1: {
+        version: SCRIPT_VERSION,
+        text: DEFAULT_SCRIPT
+      },
+      script2: {
+        version: "support-script-v2",
+        text:
+          "Maria, an ambitious artist from a small seaside town, found a sparkling necklace on the beach. Although she was tempted to keep it to fund her art supplies, guilt prevented her from doing so. After struggling with her conscience, she returned the necklace to its rightful owner, an elderly woman who was relieved to get it back. The woman, in gratitude, offered Maria a reward, but Maria refused. Instead, the woman sponsored Maria's first art exhibition. Eventually, Maria opened her own gallery, proving that honesty leads to unexpected rewards."
+      }
+    };
+
+    // =========================================================================
+    // ROLE DETECTION FROM URL QUERY PARAMETERS
+    // =========================================================================
+    const params = new URLSearchParams(window.location.search);
+    const isBaselineMode = params.get("mode") === "baseline";
+    const isAdminMode = params.get("admin") === "1";
+    const LOCKED_COHORT = isBaselineMode ? "Production Baseline" : "New Hire";
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    let activeScriptVersion = SCRIPT_VERSION;
+    let targetText = normalizeScriptText(DEFAULT_SCRIPT);
+
+    let hasStarted = false;
+    let isCompleted = false;
+    let startTime = 0;
+    let sampleIntervalId = null;
+
+    let prevValue = "";
+    let totalTyped = 0;
+    let correctedErrors = 0;
+    let lastSampledTotalTyped = 0;
+    let perSecondSamples = [];
+
+    // =========================================================================
+    // DOM REFERENCES
+    // =========================================================================
+    const adminPanel = document.getElementById("adminPanel");
+    const adminPresetSelect = document.getElementById("adminPresetSelect");
+    const adminFileInput = document.getElementById("adminFileInput");
+    const adminVersionInput = document.getElementById("adminVersionInput");
+    const adminBadge = document.getElementById("adminBadge");
+
+    const cohortBadge = document.getElementById("cohortBadge");
+    const roleInstructions = document.getElementById("roleInstructions");
+    const participantNameInput = document.getElementById("participantName");
+    const versionDisplay = document.getElementById("versionDisplay");
+    const progressDisplay = document.getElementById("progressDisplay");
+    const scriptDisplay = document.getElementById("scriptDisplay");
+    const typingWorkspace = document.getElementById("typingWorkspace");
+    const typingInput = document.getElementById("typingInput");
+
+    const resultsCard = document.getElementById("resultsCard");
+    const resultsParticipantMeta = document.getElementById("resultsParticipantMeta");
+    const resNetWpm = document.getElementById("resNetWpm");
+    const resRawWpm = document.getElementById("resRawWpm");
+    const resAccuracy = document.getElementById("resAccuracy");
+    const resConsistency = document.getElementById("resConsistency");
+    const resTime = document.getElementById("resTime");
+    const submissionStatus = document.getElementById("submissionStatus");
+    const takeAgainBtn = document.getElementById("takeAgainBtn");
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    function init() {
+      cohortBadge.textContent = LOCKED_COHORT;
+
+      if (isBaselineMode) {
+        roleInstructions.textContent =
+          "Enter your full name below and type the passage accurately. You may take multiple attempts under your name.";
+        takeAgainBtn.classList.remove("hidden");
+      } else {
+        roleInstructions.textContent =
+          "Enter your full name below and type the passage accurately. Only one submission is permitted per full name.";
+      }
+
+      if (isAdminMode) {
+        adminPanel.classList.remove("hidden");
+        adminBadge.classList.remove("hidden");
+        adminVersionInput.value = activeScriptVersion;
+      }
+
+      renderScriptSpans();
+      updateMetaDisplays(0);
+      bindEvents();
+    }
+
+    function normalizeScriptText(raw) {
+      return String(raw || "")
+        .replace(/\r?\n/g, " ")
+        .replace(/ {2,}/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function renderScriptSpans() {
+      const fragment = document.createDocumentFragment();
+      for (let i = 0; i < targetText.length; i++) {
+        const span = document.createElement("span");
+        span.textContent = targetText[i];
+        span.className = i === 0 ? "char char-current" : "char char-pending";
+        fragment.appendChild(span);
+      }
+      scriptDisplay.innerHTML = "";
+      scriptDisplay.appendChild(fragment);
+    }
+
+    function updateMetaDisplays(typedLen) {
+      versionDisplay.textContent = activeScriptVersion;
+      progressDisplay.textContent = typedLen + " / " + targetText.length;
+    }
+
+    function updateCharacterStyling(typed) {
+      const spans = scriptDisplay.children;
+      const len = spans.length;
+      const typedLen = typed.length;
+
+      for (let i = 0; i < len; i++) {
+        const span = spans[i];
+        if (i < typedLen) {
+          span.className =
+            typed[i] === targetText[i] ? "char char-correct" : "char char-incorrect";
+        } else if (i === typedLen) {
+          span.className = "char char-current";
+        } else {
+          span.className = "char char-pending";
+        }
+      }
+    }
+
+    function syncInputLockWithName() {
+      if (isCompleted) return;
+      const hasName = participantNameInput.value.trim().length > 0;
+      typingInput.disabled = !hasName;
+      typingInput.placeholder = hasName
+        ? "Start typing here to begin the timer..."
+        : "Enter your full name above, then start typing here...";
+    }
+
+    // =========================================================================
+    // EVENT BINDINGS
+    // =========================================================================
+    function bindEvents() {
+      participantNameInput.addEventListener("input", syncInputLockWithName);
+
+      // Block paste and drag-and-drop on typing area
+      typingInput.addEventListener("paste", function (e) {
+        e.preventDefault();
+      });
+      typingInput.addEventListener("drop", function (e) {
+        e.preventDefault();
+      });
+      scriptDisplay.addEventListener("copy", function (e) {
+        e.preventDefault();
+      });
+
+      typingInput.addEventListener("input", handleTypingInput);
+
+      if (isBaselineMode) {
+        takeAgainBtn.addEventListener("click", resetAttempt);
+      }
+
+      if (isAdminMode) {
+        adminPresetSelect.addEventListener("change", function () {
+          const preset = BUILTIN_SCRIPTS[adminPresetSelect.value];
+          if (!preset) return;
+          activeScriptVersion = preset.version;
+          adminVersionInput.value = preset.version;
+          targetText = normalizeScriptText(preset.text);
+          adminFileInput.value = "";
+          resetAttempt();
+        });
+
+        adminVersionInput.addEventListener("input", function () {
+          const val = adminVersionInput.value.trim();
+          activeScriptVersion = val || SCRIPT_VERSION;
+          versionDisplay.textContent = activeScriptVersion;
+        });
+
+        adminFileInput.addEventListener("change", function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+
+          const reader = new FileReader();
+          reader.onload = function (loadEvent) {
+            const normalized = normalizeScriptText(loadEvent.target.result);
+            if (!normalized) {
+              alert("The selected .txt file is empty.");
+              return;
+            }
+            targetText = normalized;
+            if (!adminVersionInput.value.trim()) {
+              activeScriptVersion = file.name.replace(/\.txt$/i, "") || SCRIPT_VERSION;
+              adminVersionInput.value = activeScriptVersion;
+            } else {
+              activeScriptVersion = adminVersionInput.value.trim();
+            }
+            resetAttempt();
+          };
+          reader.readAsText(file);
+        });
+      }
+    }
+
+    // =========================================================================
+    // TYPING ENGINE & METRICS
+    // =========================================================================
+    function handleTypingInput() {
+      if (isCompleted) return;
+
+      const currentVal = typingInput.value;
+
+      // Start timer and 1-second sampling on first keystroke
+      if (!hasStarted && currentVal.length > 0) {
+        hasStarted = true;
+        startTime = performance.now();
+        participantNameInput.disabled = true;
+        if (isAdminMode) {
+          adminPresetSelect.disabled = true;
+          adminFileInput.disabled = true;
+          adminVersionInput.disabled = true;
+        }
+        sampleIntervalId = window.setInterval(function () {
+          const delta = totalTyped - lastSampledTotalTyped;
+          perSecondSamples.push(delta);
+          lastSampledTotalTyped = totalTyped;
+        }, 1000);
+      }
+
+      // Track totalTyped and correctedErrors
+      if (currentVal.length > prevValue.length) {
+        totalTyped += currentVal.length - prevValue.length;
+      } else if (currentVal.length < prevValue.length) {
+        for (let i = currentVal.length; i < prevValue.length; i++) {
+          if (i < targetText.length && prevValue[i] !== targetText[i]) {
+            correctedErrors++;
+          }
+        }
+      }
+
+      prevValue = currentVal;
+
+      const clampedLen = Math.min(currentVal.length, targetText.length);
+      updateCharacterStyling(currentVal.slice(0, targetText.length));
+      updateMetaDisplays(clampedLen);
+
+      // Auto-complete once typed length reaches target script length
+      if (currentVal.length >= targetText.length) {
+        finishAssessment(currentVal.slice(0, targetText.length));
+      }
+    }
+
+    function computeConsistencyPct(samples) {
+      if (samples.length < 2) {
+        return 100;
+      }
+      const mean =
+        samples.reduce(function (sum, v) {
+          return sum + v;
+        }, 0) / samples.length;
+
+      if (mean === 0) {
+        return 0;
+      }
+
+      const variance =
+        samples.reduce(function (sum, v) {
+          const diff = v - mean;
+          return sum + diff * diff;
+        }, 0) / samples.length;
+
+      const stddev = Math.sqrt(variance);
+      const rawPct = (1 - stddev / mean) * 100;
+      return Number(Math.min(100, Math.max(0, rawPct)).toFixed(1));
+    }
+
+    function finishAssessment(finalTyped) {
+      isCompleted = true;
+      typingInput.disabled = true;
+
+      if (sampleIntervalId !== null) {
+        window.clearInterval(sampleIntervalId);
+        sampleIntervalId = null;
+      }
+
+      const endTime = performance.now();
+      const elapsedSec = Math.max(0.1, (endTime - startTime) / 1000);
+      const durationSec = Number(elapsedSec.toFixed(1));
+      const minutes = elapsedSec / 60;
+
+      let uncorrectedErrors = 0;
+      for (let i = 0; i < targetText.length; i++) {
+        if (finalTyped[i] !== targetText[i]) {
+          uncorrectedErrors++;
+        }
+      }
+
+      const rawWpm = Math.max(0, Math.round(totalTyped / 5 / minutes));
+      const netWpm = Math.max(
+        0,
+        Math.round((targetText.length / 5 - uncorrectedErrors) / minutes)
+      );
+      const accuracyPct = Number(
+        Math.max(
+          0,
+          ((targetText.length - uncorrectedErrors) / targetText.length) * 100
+        ).toFixed(1)
+      );
+      const consistencyPct = computeConsistencyPct(perSecondSamples);
+
+      const participantName = participantNameInput.value.trim().replace(/\s+/g, " ");
+
+      // Hide typing workspace and show read-only summary card
+      typingWorkspace.classList.add("hidden");
+      resultsCard.classList.remove("hidden");
+
+      resultsParticipantMeta.textContent =
+        participantName + " • " + LOCKED_COHORT + " • " + activeScriptVersion;
+      resNetWpm.textContent = String(netWpm);
+      resRawWpm.textContent = String(rawWpm);
+      resAccuracy.textContent = accuracyPct.toFixed(1) + "%";
+      resConsistency.textContent = consistencyPct.toFixed(1) + "%";
+      resTime.textContent = durationSec.toFixed(1) + "s";
+
+      setStatus("Submitting your assessment...", "");
+
+      const payload = {
+        timestamp: new Date().toISOString(),
+        participant_name: participantName,
+        cohort: LOCKED_COHORT,
+        script_version: activeScriptVersion,
+        net_wpm: netWpm,
+        raw_wpm: rawWpm,
+        accuracy_pct: accuracyPct,
+        corrected_errors: correctedErrors,
+        uncorrected_errors: uncorrectedErrors,
+        consistency_pct: consistencyPct,
+        duration_sec: durationSec
+      };
+
+      submitPayload(payload);
+    }
+
+    function setStatus(message, type) {
+      submissionStatus.textContent = message;
+      submissionStatus.className = "status-banner" + (type ? " status-" + type : "");
+    }
+
+    async function submitPayload(payload) {
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf("YOUR_DEPLOYMENT_ID") !== -1) {
+        setStatus(
+          "Configuration error: APPS_SCRIPT_URL has not been set in index.html.",
+          "error"
+        );
+        return;
+      }
+
+      try {
+        const response = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          setStatus(
+            "Submission failed (HTTP " + response.status + "). Please notify your administrator.",
+            "error"
+          );
+          return;
+        }
+
+        let result;
+        try {
+          result = await response.json();
+        } catch (jsonErr) {
+          setStatus(
+            "Received an unexpected response from the server. Please notify your administrator.",
+            "error"
+          );
+          return;
+        }
+
+        if (result && result.ok === true) {
+          setStatus("Assessment submitted and recorded successfully.", "success");
+        } else if (result && result.error === "duplicate_name") {
+          setStatus(
+            "Duplicate submission blocked: A New Hire submission under this full name already exists for script version \"" +
+              payload.script_version +
+              "\".",
+            "warn"
+          );
+        } else {
+          const detail = result && result.error ? " (" + result.error + ")" : "";
+          setStatus(
+            "Submission could not be saved" + detail + ". Please notify your administrator.",
+            "error"
+          );
+        }
+      } catch (networkErr) {
+        setStatus(
+          "Network error: Could not reach the assessment server. Please check your connection and notify your administrator.",
+          "error"
+        );
+      }
+    }
+
+    // =========================================================================
+    // RESET FOR BASELINE / ADMIN MODES
+    // =========================================================================
+    function resetAttempt() {
+      if (sampleIntervalId !== null) {
+        window.clearInterval(sampleIntervalId);
+        sampleIntervalId = null;
+      }
+
+      hasStarted = false;
+      isCompleted = false;
+      startTime = 0;
+      prevValue = "";
+      totalTyped = 0;
+      correctedErrors = 0;
+      lastSampledTotalTyped = 0;
+      perSecondSamples = [];
+
+      typingInput.value = "";
+      participantNameInput.disabled = false;
+
+      if (isAdminMode) {
+        adminPresetSelect.disabled = false;
+        adminFileInput.disabled = false;
+        adminVersionInput.disabled = false;
+      }
+
+      resultsCard.classList.add("hidden");
+      typingWorkspace.classList.remove("hidden");
+
+      renderScriptSpans();
+      updateMetaDisplays(0);
+      syncInputLockWithName();
+
+      if (!typingInput.disabled) {
+        typingInput.focus();
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
