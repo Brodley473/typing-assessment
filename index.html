@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Typing Assessment</title>
+  <title>Foodhub Typing Assessment</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -11,8 +11,10 @@
       --border: #d8dee6;
       --text: #1b2430;
       --muted: #5a6778;
+      --brand: #d82927;
+      --brand-hover: #b81f1d;
+      --brand-soft: #fef2f2;
       --primary: #1f5eff;
-      --primary-hover: #1749cc;
       --correct-text: #146c43;
       --incorrect-text: #b42318;
       --incorrect-bg: #fee4e2;
@@ -53,9 +55,16 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 24px;
+      padding: 28px;
       box-shadow: 0 2px 10px rgba(16, 24, 40, 0.04);
       margin-bottom: 18px;
+    }
+
+    .brand-bar {
+      height: 5px;
+      background: var(--brand);
+      border-radius: 12px 12px 0 0;
+      margin: -28px -28px 24px -28px;
     }
 
     .header-row {
@@ -64,12 +73,21 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
+    }
+
+    .brand-eyebrow {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--brand);
+      margin-bottom: 4px;
     }
 
     h1 {
       margin: 0;
-      font-size: 1.45rem;
+      font-size: 1.65rem;
       font-weight: 700;
     }
 
@@ -95,16 +113,41 @@
     }
 
     .subtitle {
-      margin: 0 0 18px;
+      margin: 0 0 20px;
       color: var(--muted);
-      font-size: 0.94rem;
+      font-size: 0.96rem;
+    }
+
+    .info-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 22px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .info-box ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    .info-box li {
+      margin-bottom: 4px;
+    }
+
+    .setup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
     }
 
     .field-group {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      margin-bottom: 16px;
     }
 
     label {
@@ -116,7 +159,7 @@
     input[type="text"],
     select {
       width: 100%;
-      padding: 10px 12px;
+      padding: 11px 12px;
       font-size: 1rem;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -127,11 +170,12 @@
     input[type="text"]:focus,
     select:focus,
     textarea:focus {
-      outline: 2px solid rgba(31, 94, 255, 0.25);
-      border-color: var(--primary);
+      outline: 2px solid rgba(216, 41, 39, 0.2);
+      border-color: var(--brand);
     }
 
     input[type="text"]:disabled,
+    select:disabled,
     textarea:disabled {
       background: #f1f4f8;
       color: var(--muted);
@@ -151,7 +195,7 @@
 
     .admin-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 14px;
     }
 
@@ -167,8 +211,8 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 10px;
-      font-size: 0.85rem;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
       color: var(--muted);
     }
 
@@ -215,7 +259,7 @@
 
     textarea#typingInput {
       width: 100%;
-      min-height: 140px;
+      min-height: 145px;
       padding: 14px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
       font-size: 1.02rem;
@@ -292,19 +336,42 @@
 
     .btn {
       display: inline-block;
-      margin-top: 18px;
-      padding: 10px 18px;
-      font-size: 0.96rem;
+      padding: 11px 22px;
+      font-size: 0.98rem;
       font-weight: 600;
       border: none;
       border-radius: 8px;
-      background: var(--primary);
+      background: var(--brand);
       color: #fff;
       cursor: pointer;
     }
 
-    .btn:hover {
-      background: var(--primary-hover);
+    .btn:hover:not(:disabled) {
+      background: var(--brand-hover);
+    }
+
+    .btn:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+      margin-left: 8px;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #cbd5e1;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 18px;
     }
 
     .hidden {
@@ -315,57 +382,80 @@
 <body>
   <div class="container">
     <!-- Admin-only local script controls (?admin=1) -->
-    <section id="adminPanel" class="card admin-panel hidden" aria-label="Admin Script Preview">
+    <section id="adminPanel" class="card admin-panel hidden" aria-label="Admin Script Loader">
       <h2>Admin Script Loader (Local Preview Only)</h2>
       <div class="admin-grid">
-        <div class="field-group">
-          <label for="adminPresetSelect">Built-in Scripts</label>
-          <select id="adminPresetSelect">
-            <option value="script1">Script 1 (support-script-v1)</option>
-            <option value="script2">Script 2 (support-script-v2)</option>
-          </select>
-        </div>
         <div class="field-group">
           <label for="adminFileInput">Upload Local .txt Script</label>
           <input id="adminFileInput" type="file" accept=".txt,text/plain" />
         </div>
         <div class="field-group">
-          <label for="adminVersionInput">Script Version Label</label>
-          <input id="adminVersionInput" type="text" placeholder="e.g. support-script-v2" />
+          <label for="adminVersionInput">Custom Script Version Label</label>
+          <input id="adminVersionInput" type="text" placeholder="e.g. support-script-v3" />
         </div>
       </div>
       <p class="admin-note">
-        Line breaks are normalized to single spaces while preserving capitalization and punctuation.
-        Changing the script resets any in-progress preview.
+        Uploading a .txt file overrides the dropdown selection below. Line breaks are normalized to single spaces while preserving capitalization and punctuation.
       </p>
     </section>
 
     <!-- Main Assessment Card -->
     <main class="card">
+      <div class="brand-bar"></div>
+
       <div class="header-row">
-        <h1>Typing Assessment</h1>
+        <div>
+          <div class="brand-eyebrow">Foodhub Grenada</div>
+          <h1>Foodhub Typing Assessment</h1>
+        </div>
         <div class="badges">
           <span id="cohortBadge" class="badge"></span>
           <span id="adminBadge" class="badge badge-admin hidden">Admin Mode</span>
         </div>
       </div>
-      <p id="roleInstructions" class="subtitle"></p>
 
-      <div class="field-group">
-        <label for="participantName">Full Name (Required)</label>
-        <input
-          id="participantName"
-          type="text"
-          placeholder="Enter your full name to unlock the typing area"
-          autocomplete="off"
-          spellcheck="false"
-        />
-      </div>
+      <!-- STEP 1: TITLE / SETUP SCREEN -->
+      <section id="titleScreen">
+        <p id="roleInstructions" class="subtitle"></p>
 
-      <!-- Typing Workspace -->
-      <div id="typingWorkspace">
+        <div class="info-box">
+          <strong>Before you begin:</strong>
+          <ul>
+            <li>The timer starts automatically on your <strong>first keystroke</strong>.</li>
+            <li>The assessment finishes automatically when you reach the end of the passage.</li>
+            <li>Copy, paste, drag-and-drop, and spellcheck are disabled.</li>
+          </ul>
+        </div>
+
+        <div class="setup-grid">
+          <div class="field-group">
+            <label for="participantName">Full Name (Required)</label>
+            <input
+              id="participantName"
+              type="text"
+              placeholder="Enter your full name"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="scriptSelect">Select Assessment Script</label>
+            <select id="scriptSelect">
+              <option value="script1">Script 1 — Soccer at the Park (support-script-v1)</option>
+              <option value="script2">Script 2 — Maria's Necklace (support-script-v2)</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="startBtn" type="button" class="btn" disabled>Start Assessment</button>
+      </section>
+
+      <!-- STEP 2: TYPING WORKSPACE -->
+      <section id="typingWorkspace" class="hidden">
         <div class="script-meta">
-          <span>Script Version: <strong id="versionDisplay"></strong></span>
+          <span>Participant: <strong id="activeParticipantDisplay"></strong></span>
+          <span>Script: <strong id="versionDisplay"></strong></span>
           <span>Progress: <strong id="progressDisplay">0 / 0</strong> characters</span>
         </div>
 
@@ -374,21 +464,20 @@
         <label for="typingInput">Type the passage above</label>
         <textarea
           id="typingInput"
-          placeholder="Enter your full name above, then start typing here..."
-          disabled
+          placeholder="Start typing here to begin the timer..."
           spellcheck="false"
           autocomplete="off"
           autocorrect="off"
           autocapitalize="off"
         ></textarea>
         <p class="hint">
-          The timer starts on your first keystroke and completes automatically once you reach the end of the passage. Paste and drag-and-drop are disabled.
+          Timer starts on your first keystroke. Type accurately—backspacing to fix mistakes is allowed.
         </p>
-      </div>
+      </section>
 
-      <!-- Read-Only Summary Card -->
+      <!-- STEP 3: READ-ONLY SUMMARY CARD -->
       <section id="resultsCard" class="hidden" aria-live="polite">
-        <h2 style="margin: 12px 0 4px; font-size: 1.2rem;">Assessment Summary</h2>
+        <h2 style="margin: 8px 0 4px; font-size: 1.25rem;">Assessment Summary</h2>
         <p id="resultsParticipantMeta" class="subtitle" style="margin-bottom: 12px;"></p>
 
         <div class="results-grid">
@@ -417,7 +506,10 @@
         <div id="submissionStatus" class="status-banner">Submitting results...</div>
 
         <!-- Shown ONLY in Production Baseline mode (?mode=baseline) -->
-        <button id="takeAgainBtn" type="button" class="btn hidden">Take Again</button>
+        <div id="baselineActions" class="actions-row hidden">
+          <button id="takeAgainBtn" type="button" class="btn">Take Again</button>
+          <button id="changeScriptBtn" type="button" class="btn btn-secondary">Change Script</button>
+        </div>
       </section>
     </main>
   </div>
@@ -456,6 +548,7 @@
     // =========================================================================
     let activeScriptVersion = SCRIPT_VERSION;
     let targetText = normalizeScriptText(DEFAULT_SCRIPT);
+    let usingCustomAdminFile = false;
 
     let hasStarted = false;
     let isCompleted = false;
@@ -472,18 +565,23 @@
     // DOM REFERENCES
     // =========================================================================
     const adminPanel = document.getElementById("adminPanel");
-    const adminPresetSelect = document.getElementById("adminPresetSelect");
     const adminFileInput = document.getElementById("adminFileInput");
     const adminVersionInput = document.getElementById("adminVersionInput");
     const adminBadge = document.getElementById("adminBadge");
 
     const cohortBadge = document.getElementById("cohortBadge");
     const roleInstructions = document.getElementById("roleInstructions");
+
+    const titleScreen = document.getElementById("titleScreen");
     const participantNameInput = document.getElementById("participantName");
+    const scriptSelect = document.getElementById("scriptSelect");
+    const startBtn = document.getElementById("startBtn");
+
+    const typingWorkspace = document.getElementById("typingWorkspace");
+    const activeParticipantDisplay = document.getElementById("activeParticipantDisplay");
     const versionDisplay = document.getElementById("versionDisplay");
     const progressDisplay = document.getElementById("progressDisplay");
     const scriptDisplay = document.getElementById("scriptDisplay");
-    const typingWorkspace = document.getElementById("typingWorkspace");
     const typingInput = document.getElementById("typingInput");
 
     const resultsCard = document.getElementById("resultsCard");
@@ -494,7 +592,9 @@
     const resConsistency = document.getElementById("resConsistency");
     const resTime = document.getElementById("resTime");
     const submissionStatus = document.getElementById("submissionStatus");
+    const baselineActions = document.getElementById("baselineActions");
     const takeAgainBtn = document.getElementById("takeAgainBtn");
+    const changeScriptBtn = document.getElementById("changeScriptBtn");
 
     // =========================================================================
     // INITIALIZATION
@@ -504,11 +604,11 @@
 
       if (isBaselineMode) {
         roleInstructions.textContent =
-          "Enter your full name below and type the passage accurately. You may take multiple attempts under your name.";
-        takeAgainBtn.classList.remove("hidden");
+          "Enter your full name, select your assigned script, and click Start Assessment. You may complete multiple attempts under your name.";
+        baselineActions.classList.remove("hidden");
       } else {
         roleInstructions.textContent =
-          "Enter your full name below and type the passage accurately. Only one submission is permitted per full name.";
+          "Enter your full name, select your assigned script, and click Start Assessment. Only one submission is permitted per full name for each script.";
       }
 
       if (isAdminMode) {
@@ -517,9 +617,8 @@
         adminVersionInput.value = activeScriptVersion;
       }
 
-      renderScriptSpans();
-      updateMetaDisplays(0);
       bindEvents();
+      syncStartButton();
     }
 
     function normalizeScriptText(raw) {
@@ -565,22 +664,55 @@
       }
     }
 
-    function syncInputLockWithName() {
-      if (isCompleted) return;
-      const hasName = participantNameInput.value.trim().length > 0;
-      typingInput.disabled = !hasName;
-      typingInput.placeholder = hasName
-        ? "Start typing here to begin the timer..."
-        : "Enter your full name above, then start typing here...";
+    function syncStartButton() {
+      startBtn.disabled = participantNameInput.value.trim().length === 0;
+    }
+
+    function beginWorkspace() {
+      const cleanName = participantNameInput.value.trim().replace(/\s+/g, " ");
+      if (!cleanName) return;
+
+      activeParticipantDisplay.textContent = cleanName;
+      resetCountersOnly();
+
+      titleScreen.classList.add("hidden");
+      resultsCard.classList.add("hidden");
+      typingWorkspace.classList.remove("hidden");
+
+      renderScriptSpans();
+      updateMetaDisplays(0);
+      typingInput.disabled = false;
+      typingInput.focus();
     }
 
     // =========================================================================
     // EVENT BINDINGS
     // =========================================================================
     function bindEvents() {
-      participantNameInput.addEventListener("input", syncInputLockWithName);
+      participantNameInput.addEventListener("input", syncStartButton);
 
-      // Block paste and drag-and-drop on typing area
+      participantNameInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !startBtn.disabled) {
+          e.preventDefault();
+          beginWorkspace();
+        }
+      });
+
+      scriptSelect.addEventListener("change", function () {
+        const preset = BUILTIN_SCRIPTS[scriptSelect.value];
+        if (!preset) return;
+        usingCustomAdminFile = false;
+        activeScriptVersion = preset.version;
+        targetText = normalizeScriptText(preset.text);
+        if (isAdminMode) {
+          adminFileInput.value = "";
+          adminVersionInput.value = preset.version;
+        }
+      });
+
+      startBtn.addEventListener("click", beginWorkspace);
+
+      // Block paste, drop, and copy
       typingInput.addEventListener("paste", function (e) {
         e.preventDefault();
       });
@@ -594,20 +726,24 @@
       typingInput.addEventListener("input", handleTypingInput);
 
       if (isBaselineMode) {
-        takeAgainBtn.addEventListener("click", resetAttempt);
+        takeAgainBtn.addEventListener("click", function () {
+          beginWorkspace();
+        });
+
+        changeScriptBtn.addEventListener("click", function () {
+          resetCountersOnly();
+          resultsCard.classList.add("hidden");
+          typingWorkspace.classList.add("hidden");
+          titleScreen.classList.remove("hidden");
+          if (isAdminMode) {
+            adminFileInput.disabled = false;
+            adminVersionInput.disabled = false;
+          }
+          syncStartButton();
+        });
       }
 
       if (isAdminMode) {
-        adminPresetSelect.addEventListener("change", function () {
-          const preset = BUILTIN_SCRIPTS[adminPresetSelect.value];
-          if (!preset) return;
-          activeScriptVersion = preset.version;
-          adminVersionInput.value = preset.version;
-          targetText = normalizeScriptText(preset.text);
-          adminFileInput.value = "";
-          resetAttempt();
-        });
-
         adminVersionInput.addEventListener("input", function () {
           const val = adminVersionInput.value.trim();
           activeScriptVersion = val || SCRIPT_VERSION;
@@ -625,14 +761,17 @@
               alert("The selected .txt file is empty.");
               return;
             }
+            usingCustomAdminFile = true;
             targetText = normalized;
-            if (!adminVersionInput.value.trim()) {
-              activeScriptVersion = file.name.replace(/\.txt$/i, "") || SCRIPT_VERSION;
-              adminVersionInput.value = activeScriptVersion;
-            } else {
-              activeScriptVersion = adminVersionInput.value.trim();
+            activeScriptVersion =
+              adminVersionInput.value.trim() ||
+              file.name.replace(/\.txt$/i, "") ||
+              SCRIPT_VERSION;
+            adminVersionInput.value = activeScriptVersion;
+
+            if (!typingWorkspace.classList.contains("hidden")) {
+              beginWorkspace();
             }
-            resetAttempt();
           };
           reader.readAsText(file);
         });
@@ -651,9 +790,7 @@
       if (!hasStarted && currentVal.length > 0) {
         hasStarted = true;
         startTime = performance.now();
-        participantNameInput.disabled = true;
         if (isAdminMode) {
-          adminPresetSelect.disabled = true;
           adminFileInput.disabled = true;
           adminVersionInput.disabled = true;
         }
@@ -718,6 +855,11 @@
       if (sampleIntervalId !== null) {
         window.clearInterval(sampleIntervalId);
         sampleIntervalId = null;
+      }
+
+      if (isAdminMode) {
+        adminFileInput.disabled = false;
+        adminVersionInput.disabled = false;
       }
 
       const endTime = performance.now();
@@ -844,15 +986,11 @@
       }
     }
 
-    // =========================================================================
-    // RESET FOR BASELINE / ADMIN MODES
-    // =========================================================================
-    function resetAttempt() {
+    function resetCountersOnly() {
       if (sampleIntervalId !== null) {
         window.clearInterval(sampleIntervalId);
         sampleIntervalId = null;
       }
-
       hasStarted = false;
       isCompleted = false;
       startTime = 0;
@@ -861,26 +999,7 @@
       correctedErrors = 0;
       lastSampledTotalTyped = 0;
       perSecondSamples = [];
-
       typingInput.value = "";
-      participantNameInput.disabled = false;
-
-      if (isAdminMode) {
-        adminPresetSelect.disabled = false;
-        adminFileInput.disabled = false;
-        adminVersionInput.disabled = false;
-      }
-
-      resultsCard.classList.add("hidden");
-      typingWorkspace.classList.remove("hidden");
-
-      renderScriptSpans();
-      updateMetaDisplays(0);
-      syncInputLockWithName();
-
-      if (!typingInput.disabled) {
-        typingInput.focus();
-      }
     }
 
     init();
