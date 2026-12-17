@@ -244,6 +244,57 @@
       color: #92400e;
     }
 
+    .resume-banner {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .saved-sessions-box {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .saved-sessions-box h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .saved-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fafbfd;
+      margin-bottom: 10px;
+    }
+
+    .saved-item-info {
+      font-size: 0.9rem;
+    }
+
+    .saved-item-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .saved-item-actions {
+      display: flex;
+      gap: 8px;
+    }
+
     .script-meta {
       display: flex;
       flex-wrap: wrap;
@@ -308,8 +359,17 @@
       resize: vertical;
     }
 
+    .workspace-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
     .hint {
-      margin: 8px 0 0;
+      margin: 0;
       font-size: 0.84rem;
       color: var(--muted);
     }
@@ -373,6 +433,13 @@
       color: var(--error-text);
     }
 
+    .countdown-note {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
     .btn {
       display: inline-block;
       padding: 11px 22px;
@@ -398,11 +465,26 @@
     .btn-secondary {
       background: #e2e8f0;
       color: #1e293b;
-      margin-left: 8px;
     }
 
     .btn-secondary:hover:not(:disabled) {
       background: #cbd5e1;
+    }
+
+    .btn-small {
+      padding: 7px 12px;
+      font-size: 0.84rem;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: #f1f5f9;
+      color: var(--text);
     }
 
     .actions-row {
@@ -455,6 +537,10 @@
 
       <!-- STEP 1: TITLE / SETUP SCREEN -->
       <section id="titleScreen">
+        <div id="idleNoticeBanner" class="resume-banner hidden">
+          The previous session was paused after 2 minutes of inactivity and saved below. Click Resume to continue where you left off.
+        </div>
+
         <p id="roleInstructions" class="subtitle"></p>
 
         <div class="info-box">
@@ -463,6 +549,7 @@
             <li>The timer starts automatically on your <strong>first keystroke</strong>.</li>
             <li>The assessment finishes automatically when you reach the end of the passage.</li>
             <li>Copy, paste, drag-and-drop, and spellcheck are disabled.</li>
+            <li>If left idle for 2 minutes, progress is saved automatically and the screen returns here.</li>
           </ul>
         </div>
 
@@ -503,17 +590,27 @@
           <div class="field-group">
             <label for="scriptSelect">Select Assessment Script</label>
             <select id="scriptSelect">
-              <option value="script1">Script 1: Soccer at the Park (support-script-v1)</option>
-              <option value="script2">Script 2: Maria's Necklace (support-script-v2)</option>
+              <option value="script1">Script 1: Soccer at the Park</option>
+              <option value="script2">Script 2: Maria's Necklace</option>
             </select>
           </div>
         </div>
 
         <button id="startBtn" type="button" class="btn" disabled>Start Assessment</button>
+
+        <!-- Saved / Unfinished Sessions List -->
+        <div id="savedSessionsBox" class="saved-sessions-box hidden">
+          <h2>Saved / Unfinished Assessments</h2>
+          <div id="savedSessionsList"></div>
+        </div>
       </section>
 
       <!-- STEP 2: TYPING WORKSPACE -->
       <section id="typingWorkspace" class="hidden">
+        <div id="resumeBanner" class="resume-banner hidden">
+          Session restored where you left off. The timer is paused and will resume on your next keystroke.
+        </div>
+
         <div class="script-meta">
           <span>Participant: <strong id="activeParticipantDisplay"></strong></span>
           <span>Script: <strong id="versionDisplay"></strong></span>
@@ -531,9 +628,15 @@
           autocorrect="off"
           autocapitalize="off"
         ></textarea>
-        <p class="hint">
-          Timer starts on your first keystroke. Type accurately—backspacing to fix mistakes is allowed.
-        </p>
+
+        <div class="workspace-footer">
+          <p class="hint">
+            Timer starts on your first keystroke. Type accurately; backspacing to fix mistakes is allowed.
+          </p>
+          <button id="adminResetBtn" type="button" class="btn btn-small btn-outline">
+            Admin Reset
+          </button>
+        </div>
       </section>
 
       <!-- STEP 3: READ-ONLY SUMMARY CARD -->
@@ -565,6 +668,7 @@
         </div>
 
         <div id="submissionStatus" class="status-banner">Submitting results...</div>
+        <div id="returnCountdown" class="countdown-note"></div>
 
         <!-- Shown ONLY when Production Baseline is active -->
         <div id="baselineActions" class="actions-row hidden">
@@ -581,6 +685,13 @@
     // =========================================================================
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzJaVTCvbu9zf1NwVE5qFd3kS47ORyCHlSF23zKL1nme8dR4m_a8XzIL5Mn0UpUdo1m/exec";
     const SCRIPT_VERSION = "support-script-v1";
+    const ADMIN_PASSWORD = "foodhub-admin"; // Change this to your preferred admin password
+    const RESULTS_AUTO_RETURN_SEC = 20;
+    const IDLE_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes
+
+    const ACTIVE_STORAGE_KEY = "foodhub_typing_active_state_v2";
+    const SAVED_SESSIONS_KEY = "foodhub_typing_saved_sessions_v2";
+
     const DEFAULT_SCRIPT =
       'The boy ran quickly to the park, where he saw his friends playing a game of soccer. He was filled with excitement but also a little nervous. "I should have come earlier!" he exclaimed as he hurried to join them. He quickly put on his shoes and started playing, eager to be part of the fun. However, he didn\'t know the rules of the game, which made things challenging. One of the boys shouted, "You\'re playing wrong! Go back to where you came from!" The harsh comment stung, and the boy felt embarrassed, his cheeks burning red. Despite his feelings, he decided not to give up and stood his ground. He began watching the others closely, studying their moves to understand the game better. Slowly but surely, he started improving and gaining confidence in himself. Noticing his effort, another boy approached him with a kind gesture and offered to explain the rules. Grateful for the support, the boy listened carefully, taking in every word. He returned to the game with newfound understanding and determination. By the end of the game, he was smiling brightly, proud of his perseverance and his ability to overcome the challenge.';
 
@@ -607,10 +718,17 @@
     let activeScriptVersion = SCRIPT_VERSION;
     let targetText = normalizeScriptText(DEFAULT_SCRIPT);
 
+    let inWorkspace = false;
     let hasStarted = false;
+    let isTimerRunning = false;
     let isCompleted = false;
-    let startTime = 0;
+    let accumulatedMs = 0;
+    let segmentStartTime = 0;
+    let lastActivityTime = 0;
+
     let sampleIntervalId = null;
+    let idleCheckIntervalId = null;
+    let returnCountdownIntervalId = null;
 
     let prevValue = "";
     let totalTyped = 0;
@@ -630,18 +748,23 @@
     const roleInstructions = document.getElementById("roleInstructions");
 
     const titleScreen = document.getElementById("titleScreen");
+    const idleNoticeBanner = document.getElementById("idleNoticeBanner");
     const toggleNewHire = document.getElementById("toggleNewHire");
     const toggleBaseline = document.getElementById("toggleBaseline");
     const participantNameInput = document.getElementById("participantName");
     const scriptSelect = document.getElementById("scriptSelect");
     const startBtn = document.getElementById("startBtn");
+    const savedSessionsBox = document.getElementById("savedSessionsBox");
+    const savedSessionsList = document.getElementById("savedSessionsList");
 
     const typingWorkspace = document.getElementById("typingWorkspace");
+    const resumeBanner = document.getElementById("resumeBanner");
     const activeParticipantDisplay = document.getElementById("activeParticipantDisplay");
     const versionDisplay = document.getElementById("versionDisplay");
     const progressDisplay = document.getElementById("progressDisplay");
     const scriptDisplay = document.getElementById("scriptDisplay");
     const typingInput = document.getElementById("typingInput");
+    const adminResetBtn = document.getElementById("adminResetBtn");
 
     const resultsCard = document.getElementById("resultsCard");
     const resultsParticipantMeta = document.getElementById("resultsParticipantMeta");
@@ -651,9 +774,226 @@
     const resConsistency = document.getElementById("resConsistency");
     const resTime = document.getElementById("resTime");
     const submissionStatus = document.getElementById("submissionStatus");
+    const returnCountdown = document.getElementById("returnCountdown");
     const baselineActions = document.getElementById("baselineActions");
     const takeAgainBtn = document.getElementById("takeAgainBtn");
     const changeScriptBtn = document.getElementById("changeScriptBtn");
+
+    // =========================================================================
+    // STORAGE & SAVED SESSIONS
+    // =========================================================================
+    function getCurrentElapsedMs() {
+      if (isTimerRunning) {
+        return accumulatedMs + Math.max(0, performance.now() - segmentStartTime);
+      }
+      return accumulatedMs;
+    }
+
+    function buildSnapshot(elapsedOverrideMs) {
+      return {
+        id: "sess_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
+        savedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        inWorkspace: true,
+        participantName: participantNameInput.value.trim().replace(/\s+/g, " "),
+        activeCohort: activeCohort,
+        activeScriptVersion: activeScriptVersion,
+        targetText: targetText,
+        typedValue: typingInput.value,
+        hasStarted: hasStarted,
+        accumulatedMs:
+          typeof elapsedOverrideMs === "number" ? elapsedOverrideMs : getCurrentElapsedMs(),
+        totalTyped: totalTyped,
+        correctedErrors: correctedErrors,
+        lastSampledTotalTyped: lastSampledTotalTyped,
+        perSecondSamples: perSecondSamples
+      };
+    }
+
+    function saveActiveState() {
+      if (!inWorkspace || isCompleted) return;
+      try {
+        window.localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(buildSnapshot()));
+      } catch (err) {
+        // Ignore storage errors
+      }
+    }
+
+    function clearActiveState() {
+      try {
+        window.localStorage.removeItem(ACTIVE_STORAGE_KEY);
+      } catch (err) {
+        // Ignore storage errors
+      }
+    }
+
+    function getSavedSessions() {
+      try {
+        const raw = window.localStorage.getItem(SAVED_SESSIONS_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        return [];
+      }
+    }
+
+    function setSavedSessions(list) {
+      try {
+        window.localStorage.setItem(SAVED_SESSIONS_KEY, JSON.stringify(list));
+      } catch (err) {
+        // Ignore storage errors
+      }
+    }
+
+    function renderSavedSessions() {
+      const sessions = getSavedSessions();
+      savedSessionsList.innerHTML = "";
+
+      if (sessions.length === 0) {
+        savedSessionsBox.classList.add("hidden");
+        return;
+      }
+
+      savedSessionsBox.classList.remove("hidden");
+
+      sessions.forEach(function (sess) {
+        const item = document.createElement("div");
+        item.className = "saved-item";
+
+        const info = document.createElement("div");
+        info.className = "saved-item-info";
+
+        const title = document.createElement("strong");
+        title.textContent = sess.participantName + " (" + sess.activeCohort + ")";
+
+        const meta = document.createElement("div");
+        meta.className = "saved-item-meta";
+        const typedLen = sess.typedValue ? sess.typedValue.length : 0;
+        const targetLen = sess.targetText ? sess.targetText.length : 0;
+        meta.textContent =
+          "Script: " +
+          sess.activeScriptVersion +
+          " | Progress: " +
+          typedLen +
+          " / " +
+          targetLen +
+          " chars | Saved at " +
+          (sess.savedAt || "recently");
+
+        info.appendChild(title);
+        info.appendChild(meta);
+
+        const actions = document.createElement("div");
+        actions.className = "saved-item-actions";
+
+        const resumeBtn = document.createElement("button");
+        resumeBtn.type = "button";
+        resumeBtn.className = "btn btn-small";
+        resumeBtn.textContent = "Resume";
+        resumeBtn.addEventListener("click", function () {
+          resumeSavedSession(sess.id);
+        });
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "btn btn-small btn-outline";
+        deleteBtn.textContent = "Delete (Admin)";
+        deleteBtn.addEventListener("click", function () {
+          const entered = window.prompt("Enter Admin Password to delete this saved session:");
+          if (entered === null) return;
+          if (entered !== ADMIN_PASSWORD) {
+            window.alert("Incorrect admin password.");
+            return;
+          }
+          const updated = getSavedSessions().filter(function (s) {
+            return s.id !== sess.id;
+          });
+          setSavedSessions(updated);
+          renderSavedSessions();
+        });
+
+        actions.appendChild(resumeBtn);
+        actions.appendChild(deleteBtn);
+
+        item.appendChild(info);
+        item.appendChild(actions);
+        savedSessionsList.appendChild(item);
+      });
+    }
+
+    function loadSessionIntoWorkspace(saved) {
+      participantNameInput.value = saved.participantName;
+      setCohort(saved.activeCohort);
+      activeScriptVersion = saved.activeScriptVersion || SCRIPT_VERSION;
+      targetText = saved.targetText;
+
+      inWorkspace = true;
+      hasStarted = Boolean(saved.hasStarted);
+      isTimerRunning = false;
+      isCompleted = false;
+      accumulatedMs = Number(saved.accumulatedMs) || 0;
+      segmentStartTime = 0;
+      lastActivityTime = performance.now();
+
+      const restoredTyped = String(saved.typedValue || "");
+      prevValue = restoredTyped;
+      totalTyped = Number(saved.totalTyped) || 0;
+      correctedErrors = Number(saved.correctedErrors) || 0;
+      lastSampledTotalTyped = Number(saved.lastSampledTotalTyped) || totalTyped;
+      perSecondSamples = Array.isArray(saved.perSecondSamples) ? saved.perSecondSamples : [];
+
+      activeParticipantDisplay.textContent = saved.participantName;
+      idleNoticeBanner.classList.add("hidden");
+      titleScreen.classList.add("hidden");
+      resultsCard.classList.add("hidden");
+      typingWorkspace.classList.remove("hidden");
+
+      if (hasStarted) {
+        resumeBanner.classList.remove("hidden");
+      } else {
+        resumeBanner.classList.add("hidden");
+      }
+
+      renderScriptSpans();
+      typingInput.value = restoredTyped;
+      typingInput.disabled = false;
+      updateCharacterStyling(restoredTyped.slice(0, targetText.length));
+      updateMetaDisplays(Math.min(restoredTyped.length, targetText.length));
+      saveActiveState();
+      startIdleWatcher();
+      typingInput.focus();
+    }
+
+    function resumeSavedSession(sessionId) {
+      const sessions = getSavedSessions();
+      const target = sessions.find(function (s) {
+        return s.id === sessionId;
+      });
+      if (!target) return;
+
+      const remaining = sessions.filter(function (s) {
+        return s.id !== sessionId;
+      });
+      setSavedSessions(remaining);
+      renderSavedSessions();
+      loadSessionIntoWorkspace(target);
+    }
+
+    function tryRestoreActiveSession() {
+      try {
+        const raw = window.localStorage.getItem(ACTIVE_STORAGE_KEY);
+        if (!raw) return false;
+        const saved = JSON.parse(raw);
+        if (!saved || !saved.inWorkspace || !saved.participantName || !saved.targetText) {
+          return false;
+        }
+        loadSessionIntoWorkspace(saved);
+        return true;
+      } catch (err) {
+        clearActiveState();
+        return false;
+      }
+    }
 
     // =========================================================================
     // INITIALIZATION
@@ -665,9 +1005,13 @@
         adminVersionInput.value = activeScriptVersion;
       }
 
-      setCohort(activeCohort);
       bindEvents();
-      syncStartButton();
+      renderSavedSessions();
+
+      if (!tryRestoreActiveSession()) {
+        setCohort(activeCohort);
+        syncStartButton();
+      }
     }
 
     function setCohort(cohort) {
@@ -738,13 +1082,43 @@
       startBtn.disabled = participantNameInput.value.trim().length === 0;
     }
 
+    function returnToStartPage(options) {
+      const opts = options || {};
+      stopAllTimers();
+      clearActiveState();
+      resetCountersOnly();
+      inWorkspace = false;
+
+      if (opts.clearName !== false) {
+        participantNameInput.value = "";
+      }
+
+      resultsCard.classList.add("hidden");
+      typingWorkspace.classList.add("hidden");
+      titleScreen.classList.remove("hidden");
+      idleNoticeBanner.classList.toggle("hidden", !opts.showIdleNotice);
+
+      if (isAdminMode) {
+        adminFileInput.disabled = false;
+        adminVersionInput.disabled = false;
+      }
+
+      renderSavedSessions();
+      syncStartButton();
+    }
+
     function beginWorkspace() {
       const cleanName = participantNameInput.value.trim().replace(/\s+/g, " ");
       if (!cleanName) return;
 
+      stopAllTimers();
       activeParticipantDisplay.textContent = cleanName;
       resetCountersOnly();
+      inWorkspace = true;
+      lastActivityTime = performance.now();
 
+      idleNoticeBanner.classList.add("hidden");
+      resumeBanner.classList.add("hidden");
       titleScreen.classList.add("hidden");
       resultsCard.classList.add("hidden");
       typingWorkspace.classList.remove("hidden");
@@ -752,13 +1126,64 @@
       renderScriptSpans();
       updateMetaDisplays(0);
       typingInput.disabled = false;
+      saveActiveState();
+      startIdleWatcher();
       typingInput.focus();
+    }
+
+    // =========================================================================
+    // IDLE TIMEOUT (2 MINUTES) & ADMIN RESET
+    // =========================================================================
+    function startIdleWatcher() {
+      if (idleCheckIntervalId !== null) {
+        window.clearInterval(idleCheckIntervalId);
+      }
+      idleCheckIntervalId = window.setInterval(function () {
+        if (!inWorkspace || isCompleted) return;
+        const idleMs = performance.now() - lastActivityTime;
+        if (idleMs >= IDLE_TIMEOUT_MS) {
+          handleIdleTimeout();
+        }
+      }, 1000);
+    }
+
+    function handleIdleTimeout() {
+      // Freeze elapsed time at the moment of last activity so idle time isn't penalized
+      let frozenMs = accumulatedMs;
+      if (isTimerRunning) {
+        frozenMs = accumulatedMs + Math.max(0, lastActivityTime - segmentStartTime);
+      }
+
+      const hasProgress = typingInput.value.length > 0;
+      if (hasProgress) {
+        const snapshot = buildSnapshot(frozenMs);
+        const sessions = getSavedSessions();
+        sessions.unshift(snapshot);
+        setSavedSessions(sessions);
+      }
+
+      returnToStartPage({ clearName: true, showIdleNotice: hasProgress });
+    }
+
+    function handleAdminReset() {
+      const entered = window.prompt(
+        "Enter Admin Password to reset this assessment and return to the start page:"
+      );
+      if (entered === null) return;
+      if (entered !== ADMIN_PASSWORD) {
+        window.alert("Incorrect admin password.");
+        return;
+      }
+      returnToStartPage({ clearName: true, showIdleNotice: false });
     }
 
     // =========================================================================
     // EVENT BINDINGS
     // =========================================================================
     function bindEvents() {
+      window.addEventListener("beforeunload", saveActiveState);
+      window.addEventListener("pagehide", saveActiveState);
+
       toggleNewHire.addEventListener("click", function () {
         setCohort("New Hire");
       });
@@ -788,6 +1213,7 @@
       });
 
       startBtn.addEventListener("click", beginWorkspace);
+      adminResetBtn.addEventListener("click", handleAdminReset);
 
       // Block paste, drop, and copy
       typingInput.addEventListener("paste", function (e) {
@@ -800,22 +1226,19 @@
         e.preventDefault();
       });
 
+      typingInput.addEventListener("keydown", function () {
+        lastActivityTime = performance.now();
+      });
       typingInput.addEventListener("input", handleTypingInput);
 
       takeAgainBtn.addEventListener("click", function () {
+        stopAllTimers();
+        clearActiveState();
         beginWorkspace();
       });
 
       changeScriptBtn.addEventListener("click", function () {
-        resetCountersOnly();
-        resultsCard.classList.add("hidden");
-        typingWorkspace.classList.add("hidden");
-        titleScreen.classList.remove("hidden");
-        if (isAdminMode) {
-          adminFileInput.disabled = false;
-          adminVersionInput.disabled = false;
-        }
-        syncStartButton();
+        returnToStartPage({ clearName: false, showIdleNotice: false });
       });
 
       if (isAdminMode) {
@@ -844,6 +1267,7 @@
             adminVersionInput.value = activeScriptVersion;
 
             if (!typingWorkspace.classList.contains("hidden")) {
+              clearActiveState();
               beginWorkspace();
             }
           };
@@ -855,27 +1279,38 @@
     // =========================================================================
     // TYPING ENGINE & METRICS
     // =========================================================================
-    function handleTypingInput() {
-      if (isCompleted) return;
+    function startOrResumeTimer() {
+      if (isTimerRunning) return;
+      isTimerRunning = true;
+      hasStarted = true;
+      segmentStartTime = performance.now();
+      resumeBanner.classList.add("hidden");
 
-      const currentVal = typingInput.value;
+      if (isAdminMode) {
+        adminFileInput.disabled = true;
+        adminVersionInput.disabled = true;
+      }
 
-      // Start timer and 1-second sampling on first keystroke
-      if (!hasStarted && currentVal.length > 0) {
-        hasStarted = true;
-        startTime = performance.now();
-        if (isAdminMode) {
-          adminFileInput.disabled = true;
-          adminVersionInput.disabled = true;
-        }
+      if (sampleIntervalId === null) {
         sampleIntervalId = window.setInterval(function () {
           const delta = totalTyped - lastSampledTotalTyped;
           perSecondSamples.push(delta);
           lastSampledTotalTyped = totalTyped;
+          saveActiveState();
         }, 1000);
       }
+    }
 
-      // Track totalTyped and correctedErrors
+    function handleTypingInput() {
+      if (isCompleted) return;
+
+      lastActivityTime = performance.now();
+      const currentVal = typingInput.value;
+
+      if (!isTimerRunning && currentVal.length > 0) {
+        startOrResumeTimer();
+      }
+
       if (currentVal.length > prevValue.length) {
         totalTyped += currentVal.length - prevValue.length;
       } else if (currentVal.length < prevValue.length) {
@@ -891,8 +1326,8 @@
       const clampedLen = Math.min(currentVal.length, targetText.length);
       updateCharacterStyling(currentVal.slice(0, targetText.length));
       updateMetaDisplays(clampedLen);
+      saveActiveState();
 
-      // Auto-complete once typed length reaches target script length
       if (currentVal.length >= targetText.length) {
         finishAssessment(currentVal.slice(0, targetText.length));
       }
@@ -922,22 +1357,36 @@
       return Number(Math.min(100, Math.max(0, rawPct)).toFixed(1));
     }
 
+    function startResultsAutoReturn() {
+      let remaining = RESULTS_AUTO_RETURN_SEC;
+      returnCountdown.textContent = "Returning to start page in " + remaining + "s...";
+
+      returnCountdownIntervalId = window.setInterval(function () {
+        remaining--;
+        if (remaining <= 0) {
+          returnToStartPage({ clearName: true, showIdleNotice: false });
+        } else {
+          returnCountdown.textContent = "Returning to start page in " + remaining + "s...";
+        }
+      }, 1000);
+    }
+
     function finishAssessment(finalTyped) {
+      const totalElapsedMs = getCurrentElapsedMs();
+      stopAllTimers();
       isCompleted = true;
+      isTimerRunning = false;
+      inWorkspace = false;
       typingInput.disabled = true;
 
-      if (sampleIntervalId !== null) {
-        window.clearInterval(sampleIntervalId);
-        sampleIntervalId = null;
-      }
+      clearActiveState();
 
       if (isAdminMode) {
         adminFileInput.disabled = false;
         adminVersionInput.disabled = false;
       }
 
-      const endTime = performance.now();
-      const elapsedSec = Math.max(0.1, (endTime - startTime) / 1000);
+      const elapsedSec = Math.max(0.1, totalElapsedMs / 1000);
       const durationSec = Number(elapsedSec.toFixed(1));
       const minutes = elapsedSec / 60;
 
@@ -963,13 +1412,12 @@
 
       const participantName = participantNameInput.value.trim().replace(/\s+/g, " ");
 
-      // Hide typing workspace and show read-only summary card
       typingWorkspace.classList.add("hidden");
       resultsCard.classList.remove("hidden");
       baselineActions.classList.toggle("hidden", activeCohort !== "Production Baseline");
 
       resultsParticipantMeta.textContent =
-        participantName + " • " + activeCohort + " • " + activeScriptVersion;
+        participantName + " | " + activeCohort + " | " + activeScriptVersion;
       resNetWpm.textContent = String(netWpm);
       resRawWpm.textContent = String(rawWpm);
       resAccuracy.textContent = accuracyPct.toFixed(1) + "%";
@@ -977,6 +1425,7 @@
       resTime.textContent = durationSec.toFixed(1) + "s";
 
       setStatus("Submitting your assessment...", "");
+      startResultsAutoReturn();
 
       const payload = {
         timestamp: new Date().toISOString(),
@@ -1061,20 +1510,36 @@
       }
     }
 
-    function resetCountersOnly() {
+    function stopAllTimers() {
       if (sampleIntervalId !== null) {
         window.clearInterval(sampleIntervalId);
         sampleIntervalId = null;
       }
+      if (idleCheckIntervalId !== null) {
+        window.clearInterval(idleCheckIntervalId);
+        idleCheckIntervalId = null;
+      }
+      if (returnCountdownIntervalId !== null) {
+        window.clearInterval(returnCountdownIntervalId);
+        returnCountdownIntervalId = null;
+      }
+    }
+
+    function resetCountersOnly() {
+      stopAllTimers();
       hasStarted = false;
+      isTimerRunning = false;
       isCompleted = false;
-      startTime = 0;
+      accumulatedMs = 0;
+      segmentStartTime = 0;
+      lastActivityTime = 0;
       prevValue = "";
       totalTyped = 0;
       correctedErrors = 0;
       lastSampledTotalTyped = 0;
       perSecondSamples = [];
       typingInput.value = "";
+      returnCountdown.textContent = "";
     }
 
     init();
