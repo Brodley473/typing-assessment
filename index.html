@@ -684,6 +684,7 @@
     // CONFIGURABLE CONSTANTS
     // =========================================================================
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzJaVTCvbu9zf1NwVE5qFd3kS47ORyCHlSF23zKL1nme8dR4m_a8XzIL5Mn0UpUdo1m/exec";
+    const MAKE_WEBHOOK_URL = "https://hook.us2.make.com/6j455v13n3px75x2mc30spvor8a8y4ce";
     const SCRIPT_VERSION = "support-script-v1";
     const ADMIN_PASSWORD = "foodhub-admin"; // Change this to your preferred admin password
     const RESULTS_AUTO_RETURN_SEC = 20;
@@ -1449,67 +1450,97 @@
       submissionStatus.className = "status-banner" + (type ? " status-" + type : "");
     }
 
-    async function submitPayload(payload) {
-      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf("YOUR_DEPLOYMENT_ID") !== -1) {
-        setStatus(
-          "Configuration error: APPS_SCRIPT_URL has not been set in index.html.",
-          "error"
-        );
-        return;
-      }
+   async function submitPayload(payload) {
+  const hasMake =
+    typeof MAKE_WEBHOOK_URL !== "undefined" &&
+    MAKE_WEBHOOK_URL &&
+    MAKE_WEBHOOK_URL.indexOf("PASTE_YOUR_FULL_MAKE_WEBHOOK_URL_HERE") === -1;
 
-      try {
-        const response = await fetch(APPS_SCRIPT_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8"
-          },
-          body: JSON.stringify(payload)
-        });
+  const hasGoogle =
+    typeof APPS_SCRIPT_URL !== "undefined" &&
+    APPS_SCRIPT_URL &&
+    APPS_SCRIPT_URL.indexOf("YOUR_DEPLOYMENT_ID") === -1;
 
-        if (!response.ok) {
-          setStatus(
-            "Submission failed (HTTP " + response.status + "). Please notify your administrator.",
-            "error"
-          );
-          return;
-        }
+  if (!hasMake && !hasGoogle) {
+    setStatus(
+      "Configuration error: Neither MAKE_WEBHOOK_URL nor APPS_SCRIPT_URL has been set in index.html.",
+      "error"
+    );
+    return;
+  }
 
-        let result;
-        try {
-          result = await response.json();
-        } catch (jsonErr) {
-          setStatus(
-            "Received an unexpected response from the server. Please notify your administrator.",
-            "error"
-          );
-          return;
-        }
+  const body = JSON.stringify(payload);
 
-        if (result && result.ok === true) {
-          setStatus("Assessment submitted and recorded successfully.", "success");
-        } else if (result && result.error === "duplicate_name") {
-          setStatus(
-            "Duplicate submission blocked: A New Hire submission under this full name already exists for script version \"" +
-              payload.script_version +
-              "\".",
-            "warn"
-          );
-        } else {
-          const detail = result && result.error ? " (" + result.error + ")" : "";
-          setStatus(
-            "Submission could not be saved" + detail + ". Please notify your administrator.",
-            "error"
-          );
-        }
-      } catch (networkErr) {
-        setStatus(
-          "Network error: Could not reach the assessment server. Please check your connection and notify your administrator.",
-          "error"
-        );
-      }
+  const makePromise = hasMake
+    ? fetch(MAKE_WEBHOOK_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: body
+      }).then((res) => {
+        if (!res.ok) throw new Error("Make HTTP " + res.status);
+        return { ok: true };
+      })
+    : Promise.reject(new Error("Make webhook not configured"));
+
+  const googlePromise = hasGoogle
+    ? fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: body
+      }).then(async (res) => {
+        if (!res.ok) throw new Error("Google HTTP " + res.status);
+        return await res.json();
+      })
+    : Promise.reject(new Error("Google Apps Script not configured"));
+
+  try {
+    const [makeRes, googleRes] = await Promise.allSettled([
+      makePromise,
+      googlePromise
+    ]);
+
+    const makeOk = makeRes.status === "fulfilled";
+    const googleData = googleRes.status === "fulfilled" ? googleRes.value : null;
+    const googleOk = Boolean(googleData && googleData.ok === true);
+
+    if (googleData && googleData.error === "duplicate_name") {
+      setStatus(
+        'Duplicate submission blocked: A New Hire submission under this full name already exists for script version "' +
+          payload.script_version +
+          '".',
+        "warn"
+      );
+      return;
     }
 
+    if (makeOk || googleOk) {
+      if (!makeOk) {
+        console.warn("Zoho (Make.com) failed, but Google backup succeeded:", makeRes.reason);
+      }
+      if (!googleOk && hasGoogle) {
+        console.warn("Google backup failed, but Zoho (Make.com) succeeded:", googleRes.reason || googleData);
+      }
+      setStatus("Assessment submitted and recorded successfully.", "success");
+    } else {
+      const detail =
+        googleData && googleData.error ? " (" + googleData.error + ")" : "";
+      setStatus(
+        "Submission could not be saved" + detail + ". Please notify your administrator.",
+        "error"
+      );
+    }
+  } catch (networkErr) {
+    setStatus(
+      "Network error: Could not reach the assessment server. Please check your connection and notify your administrator.",
+      "error"
+    );
+  }
+}
+    
     function stopAllTimers() {
       if (sampleIntervalId !== null) {
         window.clearInterval(sampleIntervalId);
